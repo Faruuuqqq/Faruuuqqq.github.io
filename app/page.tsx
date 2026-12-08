@@ -1,408 +1,156 @@
-"use client";
-
-import { Github, Mail, Linkedin, ExternalLink, Server, Database, Code2, Cpu, ArrowRight, Download, X } from "lucide-react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import Image from "next/image";
+import { ArrowDown, ArrowUpRight, Code2, Cpu, Database, Github, Linkedin, Server } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { motion, AnimatePresence } from "framer-motion";
-import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
-import Magnetic from "@/components/ui/magnetic";
-import * as Dialog from "@radix-ui/react-dialog";
+import "./portfolio.css";
+
+const github = "https://github.com/Faruuuqqq";
+const linkedin = "https://www.linkedin.com/in/faruqmahdison";
+
+type Project = {
+  name: string; category: string; description: string; tags: string[];
+  nodes: string[]; color: string; detail: string; live?: string; source?: string;
+};
+
+const projects: Project[] = [
+  {
+    name: "SiPrioCCTV", category: "Decision support / Team project",
+    description: "A web-based decision support system for prioritizing CCTV installation locations in student residential areas.",
+    tags: ["Next.js", "TypeScript", "AHP", "TOPSIS"], nodes: ["Criteria", "AHP weights", "TOPSIS", "Ranking"], color: "mint",
+    detail: "The workflow connects pairwise criteria comparisons and consistency checking with a weighted decision matrix and alternative rankings. My contribution focused on the web application and system testing. The location values are illustrative simulation data.",
+    live: "https://siprio-cctv.vercel.app/", source: "https://github.com/Faruuuqqq/dss-hebat/tree/main/07-webapp",
+  },
+  {
+    name: "MediQ", category: "Software engineering / Team project",
+    description: "A collaborative software engineering project developed through the COMPFEST Software Engineering Academy.",
+    tags: ["Software Engineering", "System Design", "Git"], nodes: ["Requirements", "Application", "Integration"], color: "blue",
+    detail: "Explore the project repository for its implementation, architecture, and related repositories. Presented here as a team project, not an individual product.",
+    source: "https://github.com/MediQ-Compfest-17-SEA/MediQ",
+  },
+  {
+    name: "SEA Catering", category: "Backend / Subscription system",
+    description: "A food delivery backend with role-based authentication and a dynamic subscription module.",
+    tags: ["TypeScript", "PostgreSQL", "NextAuth"], nodes: ["Client", "Authentication", "Subscription", "Database"], color: "amber",
+    detail: "Implemented role-based authentication and real-time subscription price calculation, connecting user selections to the application's subscription logic.",
+    source: "https://github.com/Faruuuqqq/sea-catering",
+  },
+  {
+    name: "Stay Awake Coffee", category: "Backend / E-commerce API",
+    description: "A RESTful API organized around MVC, authentication, and API documentation.",
+    tags: ["Node.js", "Express", "MySQL"], nodes: ["REST API", "Controller", "Model", "MySQL"], color: "violet",
+    detail: "The API uses the MVC pattern, JWT authentication, error handling, and Swagger documentation to keep its interface understandable and its responsibilities separated.",
+    source: "https://github.com/Faruuuqqq/stay_awake_coffe",
+  },
+  {
+    name: "Nara Jiwa", category: "Full stack / Mental health platform",
+    description: "A confidential ticketing and mood tracking platform with dynamic emotional pattern charts.",
+    tags: ["Next.js", "Firebase", "Recharts"], nodes: ["User", "Ticket / Mood", "Firebase", "Charts"], color: "rose",
+    detail: "Combines confidential ticketing with mood tracking and chart-based visualization for exploring emotional patterns.",
+    live: "https://narajiwa.site",
+  },
+  {
+    name: "ChatCraft", category: "Full stack / SaaS platform",
+    description: "A subscription-based automation platform with authentication and structured metadata.",
+    tags: ["Next.js", "PostgreSQL", "Prisma"], nodes: ["Clerk", "Application", "Prisma", "Database"], color: "blue",
+    detail: "Integrated Clerk authentication and automated JSON-LD schema generation for SEO, alongside a PostgreSQL-backed application.",
+    live: "https://chatcraft.store",
+  },
+];
+
+const experience = [
+  { role: "Back-End Developer Intern", company: "Pansus Studio", date: "Aug 2025 — Mar 2026", description: "Developed RESTful APIs with NestJS and TypeORM, worked with PostgreSQL schemas and query performance, and implemented DTO-based data validation.", tags: ["NestJS", "PostgreSQL", "TypeORM", "REST APIs"] },
+  { role: "Google Student Ambassador", company: "Google", date: "Sep 2025 — Present", description: "Connect students at Universitas Padjadjaran with initiatives on ethical AI usage and modern cloud technologies.", tags: ["Community", "AI literacy", "Cloud"] },
+  { role: "Software Engineer Mentee", company: "COMPFEST SEA", date: "Jul 2025 — Sep 2025", description: "Completed training in clean code, system design, and test-driven development. Configured CI/CD pipelines using GitHub Actions.", tags: ["System Design", "TDD", "CI/CD"] },
+];
+
+const toolkit = [
+  { name: "Backend", icon: Server, items: ["Node.js", "NestJS", "Express", "REST APIs", "GraphQL"] },
+  { name: "Data & persistence", icon: Database, items: ["PostgreSQL", "MySQL", "MongoDB", "Redis", "Prisma", "TypeORM"] },
+  { name: "Languages & frontend", icon: Code2, items: ["TypeScript", "JavaScript", "Go", "Python", "Java", "Next.js", "React"] },
+  { name: "Infrastructure & tools", icon: Cpu, items: ["Docker", "AWS", "Git", "CI/CD", "RabbitMQ", "Postman"] },
+];
+
+function External({ href, children, className = "" }: { href: string; children: React.ReactNode; className?: string }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={className}>{children}<ArrowUpRight size={15} aria-hidden="true" /></a>;
+}
+
+function SectionHeading({ index, label, title, description }: { index: string; label: string; title: string; description?: string }) {
+  return <div className="pf-section-heading">
+    <div className="pf-kicker"><span>{index} /</span> {label}</div>
+    <div><h2>{title}</h2>{description && <p>{description}</p>}</div>
+  </div>;
+}
+
+function ProjectCard({ project, index }: { project: Project; index: number }) {
+  return <article className="pf-project">
+    <div className={`pf-project-visual pf-visual-${project.color}`} aria-hidden="true">
+      <div className="pf-visual-top"><span><i /><i /><i /></span><span>CONCEPTUAL FLOW</span><span>0{index + 1}</span></div>
+      <div className="pf-flow">{project.nodes.map((node, i) => <div className="pf-flow-step" key={node}><span>{node}</span>{i < project.nodes.length - 1 && <b>→</b>}</div>)}</div>
+      <div className="pf-visual-bottom"><span>PROJECT / {project.name.toUpperCase()}</span><span>ARCHITECTURE NOTES</span></div>
+    </div>
+    <div className="pf-project-body">
+      <p className="pf-kicker">{project.category}</p>
+      <h3>{project.name}</h3>
+      <p>{project.description}</p>
+      <div className="pf-tags">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
+      <details className="pf-project-details"><summary>Engineering notes <span aria-hidden="true">+</span></summary><p>{project.detail}</p></details>
+      <div className="pf-project-links">{project.live && <External href={project.live}>Live project</External>}{project.source && <External href={project.source}>Source code</External>}</div>
+    </div>
+  </article>;
+}
 
 export default function Home() {
-  const fadeIn = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } }
-  };
-
-  const stagger = {
-    visible: { transition: { staggerChildren: 0.1 } }
-  };
-
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 w-full bg-background/90 backdrop-blur-md border-b border-border/40">
-        <div className="container mx-auto max-w-5xl flex h-16 items-center px-4 md:px-6">
-          <Link href="/" className="mr-auto font-bold text-xl tracking-tighter">
-            AFM.
-          </Link>
-          <div className="flex items-center space-x-6">
-            <Link href="#projects" className="text-sm font-medium hover:text-muted-foreground transition-colors hidden sm:block">Projects</Link>
-            <Link href="#experience" className="text-sm font-medium hover:text-muted-foreground transition-colors hidden sm:block">Experience</Link>
-            <div className="w-px h-4 bg-border hidden sm:block" />
-            <div className="flex items-center space-x-2">
-              <Magnetic>
-                <Button variant="ghost" size="icon" asChild className="h-8 w-8 rounded-none">
-                  <Link href="https://github.com/faruuuqqq" target="_blank" className="text-muted-foreground hover:text-foreground">
-                    <Github className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </Magnetic>
-              <Magnetic>
-                <Button variant="ghost" size="icon" asChild className="h-8 w-8 rounded-none">
-                  <Link href="https://www.linkedin.com/in/faruqmahdison" target="_blank" className="text-muted-foreground hover:text-foreground">
-                    <Linkedin className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </Magnetic>
-              <ThemeToggle />
-            </div>
-          </div>
+    <div className="pf-shell" id="top">
+      <a className="pf-skip" href="#main">Skip to content</a>
+      <header className="pf-header">
+        <div className="pf-wrap pf-header-inner">
+          <a href="#top" className="pf-brand" aria-label="Faruq, home">faruq<span>.</span></a>
+          <nav aria-label="Main navigation"><a href="#about">About</a><a href="#projects">Work</a><a href="#experience">Experience</a><a href="#skills">Stack</a></nav>
+          <div className="pf-header-actions"><a href="#contact" className="pf-header-contact">Contact <ArrowUpRight size={14} aria-hidden="true" /></a><ThemeToggle /></div>
         </div>
       </header>
-
-      <main className="flex-1 container mx-auto max-w-5xl px-4 md:px-6">
-        {/* Hero Section */}
-        <section className="py-24 md:py-32 flex flex-col-reverse md:flex-row items-start md:items-center justify-between gap-12">
-          <motion.div 
-            className="flex-1 space-y-8"
-            initial="hidden"
-            animate="visible"
-            variants={stagger}
-          >
-            <motion.h1 variants={fadeIn} className="text-5xl sm:text-6xl md:text-7xl font-bold tracking-tighter leading-[1.1] text-foreground">
-              Backend Engineer.<br />
-              <span className="text-muted-foreground">Building reliable systems.</span>
-            </motion.h1>
-            <motion.p variants={fadeIn} className="max-w-[600px] text-lg text-muted-foreground leading-relaxed font-medium">
-              I'm Achmad Faruq Mahdison. I specialize in Node.js, TypeScript, and relational databases. Currently focused on building scalable APIs and clean architecture.
-            </motion.p>
-            <motion.div variants={fadeIn} className="flex flex-wrap items-center gap-4 pt-4">
-              <Button asChild className="rounded-none px-6 h-12 text-sm font-semibold">
-                <Link href="#contact">Contact Me <ArrowRight className="ml-2 h-4 w-4" /></Link>
-              </Button>
-              <Button variant="outline" asChild className="rounded-none px-6 h-12 text-sm font-semibold border-border hover:bg-muted">
-                <Link href="#projects">View Work</Link>
-              </Button>
-              <Button variant="ghost" asChild className="rounded-none px-6 h-12 text-sm font-semibold hover:bg-muted">
-                <a href="/resume.pdf" target="_blank" rel="noopener noreferrer">
-                  <Download className="mr-2 h-4 w-4" /> Resume
-                </a>
-              </Button>
-            </motion.div>
-          </motion.div>
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="relative"
-          >
-            <div className="w-32 h-32 md:w-48 md:h-48 rounded-none overflow-hidden border border-border bg-muted grayscale hover:grayscale-0 transition-all duration-500">
-              <Avatar className="w-full h-full rounded-none">
-                <AvatarImage src="/logo.png" alt="Achmad Faruq Mahdison" className="object-cover" />
-                <AvatarFallback className="rounded-none text-2xl font-bold">AM</AvatarFallback>
-              </Avatar>
-            </div>
-          </motion.div>
+      <main id="main" className="pf-wrap">
+        <section className="pf-hero" id="about" aria-labelledby="hero-title">
+          <div className="pf-hero-copy">
+            <div className="pf-availability"><span /> Open to software engineering internships</div>
+            <p className="pf-intro">Hello, I&apos;m Achmad Faruq Mahdison.</p>
+            <h1 id="hero-title">Building software<br className="pf-desktop-break" /> that works <em>beyond<br className="pf-desktop-break" /> the interface.</em></h1>
+            <p className="pf-hero-description">Software engineer and Informatics student focused on reliable backend systems, clean APIs, and thoughtfully built full-stack applications.</p>
+            <div className="pf-actions"><a className="pf-button pf-primary" href="#projects">Explore my work <ArrowDown size={17} aria-hidden="true" /></a><a className="pf-button pf-secondary" href="#contact">Get in touch <ArrowUpRight size={17} aria-hidden="true" /></a></div>
+          </div>
+          <aside className="pf-profile" aria-label="Profile summary">
+            <div className="pf-profile-top"><span>BASED IN INDONESIA</span><span>01 — 06</span></div>
+            <div className="pf-photo"><Image src="/logo.png" alt="Achmad Faruq Mahdison" width={420} height={420} priority /></div>
+            <div className="pf-profile-bottom"><div><strong>Achmad Faruq Mahdison</strong><span>Informatics · Universitas Padjadjaran</span></div><div className="pf-social"><a href={github} target="_blank" rel="noopener noreferrer" aria-label="GitHub"><Github size={20} /></a><a href={linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><Linkedin size={20} /></a></div></div>
+          </aside>
         </section>
-
-        <div className="w-full h-px bg-border my-8" />
-
-        {/* Experience Section */}
-        <section id="experience" className="py-16">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={fadeIn}
-            className="space-y-12"
-          >
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-2xl font-bold tracking-tight">Experience</h2>
-            </div>
-            
-            <div className="space-y-12">
-              <ExperienceItem 
-                role="Google Student Ambassador"
-                company="Google"
-                date="Sep 2025 — Present"
-                description="Acting as the primary liaison between Google and Universitas Padjadjaran. Leading initiatives to educate students on ethical AI usage and modern cloud technologies."
-              />
-              <ExperienceItem 
-                role="Back End Developer Intern"
-                company="Pansus Studio"
-                date="Aug 2025 — Present"
-                description="Developing RESTful APIs with NestJS and TypeORM. Managing complex PostgreSQL schemas, optimizing query performance, and ensuring robust data validation with DTOs."
-              />
-              <ExperienceItem 
-                role="Software Engineer Mentee"
-                company="COMPFEST SEA"
-                date="July 2025 — Sep 2025"
-                description="Completed intensive training on Clean Code, System Design, and Test-Driven Development (TDD). Configured CI/CD pipelines using GitHub Actions."
-              />
-            </div>
-          </motion.div>
+        <div className="pf-metrics" aria-label="Career highlights">
+          <div><strong>35<span>+</span></strong><p>REST API endpoints</p><small>Internship experience</small></div>
+          <div><strong>500<span>+</span></strong><p>Daily users</p><small>Platform supported during internship</small></div>
+          <div><strong>3.71<span>/4</span></strong><p>Academic GPA</p><small>Universitas Padjadjaran</small></div>
+        </div>
+        <section className="pf-section" id="projects">
+          <SectionHeading index="01" label="Selected work" title="From idea to implementation." description="A selection of backend, full-stack, and collaborative engineering projects. Open each project’s notes for the technical focus." />
+          <div className="pf-project-grid">{projects.map((project, index) => <ProjectCard key={project.name} project={project} index={index} />)}</div>
+          <div className="pf-section-end"><External href={github}>Explore more on GitHub</External></div>
         </section>
-
-        <div className="w-full h-px bg-border my-8" />
-
-        {/* Projects Section */}
-        <section id="projects" className="py-16">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={stagger}
-            className="space-y-12"
-          >
-            <motion.h2 variants={fadeIn} className="text-2xl font-bold tracking-tight">Selected Work</motion.h2>
-            
-            <div className="grid gap-6 md:grid-cols-2">
-              <ProjectCard 
-                title="Nara Jiwa" 
-                subtitle="Mental Health Platform"
-                description="Confidential ticketing system and mood tracking tool built with Next.js and Firebase. Implemented dynamic charts for emotional pattern analysis." 
-                tags={["Next.js", "Firebase", "Recharts"]}
-                liveUrl="https://narajiwa.site"
-              />
-              <ProjectCard 
-                title="ChatCraft" 
-                subtitle="SaaS Platform"
-                description="Subscription-based automation platform. Integrated Clerk for auth and automated JSON-LD schema generation for SEO optimization." 
-                tags={["Next.js", "PostgreSQL", "Prisma"]}
-                liveUrl="https://chatcraft.store"
-              />
-              <ProjectCard 
-                title="SEA Catering" 
-                subtitle="Food Delivery Backend"
-                description="Engineered role-based authentication and a dynamic subscription module with real-time price calculation." 
-                tags={["TypeScript", "PostgreSQL", "NextAuth"]}
-                githubUrl="https://github.com/Faruuuqqq/sea-catering"
-              />
-              <ProjectCard 
-                title="Stay Awake Coffee" 
-                subtitle="E-Commerce API"
-                description="RESTful API built on the MVC pattern with robust JWT authentication, comprehensive error handling, and Swagger documentation." 
-                tags={["Node.js", "Express", "MySQL"]}
-                githubUrl="https://github.com/Faruuuqqq/stay_awake_coffe"
-              />
-            </div>
-          </motion.div>
+        <section className="pf-section" id="experience">
+          <SectionHeading index="02" label="Experience" title="Learning by building." description="Experience across backend development, engineering mentorship, and technology communities." />
+          <div className="pf-experience">{experience.map(item => <article className="pf-experience-row" key={item.role}><p className="pf-kicker">{item.date}</p><div><p className="pf-company">{item.company}</p><h3>{item.role}</h3><p className="pf-experience-description">{item.description}</p><div className="pf-tags">{item.tags.map(tag => <span key={tag}>{tag}</span>)}</div></div></article>)}</div>
+          <div className="pf-education"><span className="pf-kicker">Education / 2024 — Present</span><div><h3>Universitas Padjadjaran</h3><p>Bachelor&apos;s degree in Informatics · GPA 3.71/4.00</p></div></div>
         </section>
-
-        <div className="w-full h-px bg-border my-8" />
-
-        {/* Skills Section */}
-        <section id="skills" className="py-16">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-100px" }}
-            variants={fadeIn}
-            className="space-y-8"
-          >
-            <h2 className="text-2xl font-bold tracking-tight">Tech Stack</h2>
-            <BentoGrid className="max-w-none md:auto-rows-[16rem]">
-              <BentoGridItem
-                title="Languages"
-                description="TypeScript, JavaScript, Go, Python, Java"
-                icon={<Code2 className="h-6 w-6 text-muted-foreground" />}
-                className="md:col-span-1"
-              />
-              <BentoGridItem
-                title="Backend"
-                description="Node.js, NestJS, Express, REST APIs, GraphQL"
-                icon={<Server className="h-6 w-6 text-muted-foreground" />}
-                className="md:col-span-2"
-              />
-              <BentoGridItem
-                title="Database"
-                description="PostgreSQL, MySQL, MongoDB, Redis, Prisma, TypeORM"
-                icon={<Database className="h-6 w-6 text-muted-foreground" />}
-                className="md:col-span-2"
-              />
-              <BentoGridItem
-                title="DevOps & Tools"
-                description="Docker, AWS, Git, CI/CD, RabbitMQ, Postman"
-                icon={<Cpu className="h-6 w-6 text-muted-foreground" />}
-                className="md:col-span-1"
-              />
-            </BentoGrid>
-          </motion.div>
+        <section className="pf-section" id="skills">
+          <SectionHeading index="03" label="Engineering toolkit" title="Tools for the job." description="Technologies I use or have explored across application development and infrastructure." />
+          <div className="pf-toolkit">{toolkit.map(({ name, icon: Icon, items }) => <article key={name} className="pf-tool"><Icon size={26} aria-hidden="true" /><h3>{name}</h3><div className="pf-tags">{items.map(item => <span key={item}>{item}</span>)}</div></article>)}</div>
         </section>
-
-        <div className="w-full h-px bg-border my-8" />
-
-        {/* Contact Section */}
-        <section id="contact" className="py-24">
-          <motion.div 
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeIn}
-            className="flex flex-col items-center text-center space-y-6"
-          >
-            <h2 className="text-4xl md:text-5xl font-bold tracking-tighter">Let's connect.</h2>
-            <p className="text-muted-foreground max-w-md font-medium">
-              I'm always open to discussing new projects, opportunities, or backend architecture.
-            </p>
-            
-            <form className="w-full max-w-md mt-8 space-y-4 text-left" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
-              <div className="space-y-2">
-                <label htmlFor="email" className="text-sm font-semibold">Email</label>
-                <input type="email" id="email" name="email" required className="w-full h-12 px-4 border border-border bg-background focus:outline-none focus:border-foreground transition-colors" placeholder="your@email.com" />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="message" className="text-sm font-semibold">Message</label>
-                <textarea id="message" name="message" required rows={4} className="w-full p-4 border border-border bg-background focus:outline-none focus:border-foreground transition-colors resize-none" placeholder="How can I help you?"></textarea>
-              </div>
-              <div className="pt-2">
-                <Magnetic>
-                  <Button type="submit" className="w-full rounded-none h-12 font-semibold">Send Message</Button>
-                </Magnetic>
-              </div>
-            </form>
-          </motion.div>
+        <section className="pf-contact pf-section" id="contact">
+          <div className="pf-kicker"><span>04 /</span> Contact</div>
+          <h2>Let&apos;s build<br />something <em>together.</em></h2>
+          <p>Open to internship opportunities, engineering collaborations, and conversations about building better software. Connect with me for my résumé or more details about my work.</p>
+          <div className="pf-actions"><External href={linkedin} className="pf-button pf-primary">Connect on LinkedIn</External><External href={github} className="pf-button pf-secondary">GitHub profile</External></div>
         </section>
       </main>
-
-      <footer className="py-8 text-center text-sm text-muted-foreground border-t border-border">
-        <div className="container mx-auto max-w-5xl flex flex-col md:flex-row items-center justify-between px-4 md:px-6 gap-4">
-          <p className="font-medium">&copy; {new Date().getFullYear()} Achmad Faruq Mahdison.</p>
-          <div className="flex gap-4">
-            <Link href="https://github.com/faruuuqqq" target="_blank" className="hover:text-foreground transition-colors">
-              GitHub
-            </Link>
-            <Link href="https://www.linkedin.com/in/faruqmahdison" target="_blank" className="hover:text-foreground transition-colors">
-              LinkedIn
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <footer className="pf-footer"><div className="pf-wrap"><span>© {new Date().getFullYear()} Achmad Faruq Mahdison</span><span>Designed &amp; built with Next.js</span><a href="#top">Back to top ↑</a></div></footer>
     </div>
-  );
-}
-
-// -- Components --
-
-function ExperienceItem({ role, company, date, description }: { role: string, company: string, date: string, description: string }) {
-  return (
-    <div className="group relative grid pb-1 transition-all sm:grid-cols-8 sm:gap-8 md:gap-4">
-      <header className="z-10 mb-2 mt-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground sm:col-span-2">
-        {date}
-      </header>
-      <div className="z-10 sm:col-span-6">
-        <h3 className="font-semibold leading-snug text-foreground text-lg">
-          {role} <span className="text-muted-foreground font-normal">· {company}</span>
-        </h3>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground font-medium">
-          {description}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-interface ProjectCardProps {
-  title: string;
-  subtitle: string;
-  description: string;
-  tags: string[];
-  githubUrl?: string;
-  liveUrl?: string;
-}
-
-function ProjectCard({ title, subtitle, description, tags, githubUrl, liveUrl }: ProjectCardProps) {
-  return (
-    <Dialog.Root>
-      <Dialog.Trigger asChild>
-        <motion.div 
-          variants={{
-            hidden: { opacity: 0, y: 20 },
-            visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
-          }}
-          className="group relative flex flex-col justify-between p-6 bg-card border border-border hover:border-foreground transition-colors h-full rounded-none cursor-pointer text-left"
-        >
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-xl tracking-tight">{title}</h3>
-              <div className="flex gap-3">
-                {githubUrl && (
-                  <div onClick={(e) => e.stopPropagation()} className="z-10">
-                    <Link href={githubUrl} target="_blank" className="text-muted-foreground hover:text-foreground transition-colors">
-                      <Github className="h-4 w-4" />
-                    </Link>
-                  </div>
-                )}
-                {liveUrl && (
-                  <div onClick={(e) => e.stopPropagation()} className="z-10">
-                    <Link href={liveUrl} target="_blank" className="text-muted-foreground hover:text-foreground transition-colors">
-                      <ExternalLink className="h-4 w-4" />
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </div>
-            <p className="text-sm font-semibold text-foreground mb-3">{subtitle}</p>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-6 font-medium line-clamp-2">
-              {description}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 mt-auto">
-            {tags.map(tag => (
-              <span key={tag} className="text-xs font-semibold px-2 py-1 bg-muted text-muted-foreground border border-border/50">
-                {tag}
-              </span>
-            ))}
-          </div>
-        </motion.div>
-      </Dialog.Trigger>
-      
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-2xl -translate-x-1/2 -translate-y-1/2 border border-border bg-background p-6 sm:p-10 shadow-2xl duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]">
-          <Dialog.Title className="text-3xl font-bold tracking-tight mb-2">{title}</Dialog.Title>
-          <Dialog.Description className="text-lg text-muted-foreground font-medium mb-6">
-            {subtitle}
-          </Dialog.Description>
-          
-          <div className="space-y-6">
-            <div>
-              <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground mb-2">About</h4>
-              <p className="text-muted-foreground leading-relaxed font-medium">
-                {description}
-              </p>
-            </div>
-            
-            <div>
-              <h4 className="text-sm font-semibold uppercase tracking-wider text-foreground mb-2">Technologies</h4>
-              <div className="flex flex-wrap gap-2">
-                {tags.map(tag => (
-                  <span key={tag} className="text-sm font-semibold px-3 py-1 bg-muted text-muted-foreground border border-border/50">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-            
-            <div className="flex gap-4 pt-4 border-t border-border">
-              {liveUrl && (
-                <Button asChild className="rounded-none px-6">
-                  <Link href={liveUrl} target="_blank">
-                    <ExternalLink className="mr-2 h-4 w-4" /> View Live
-                  </Link>
-                </Button>
-              )}
-              {githubUrl && (
-                <Button variant="outline" asChild className="rounded-none px-6 border-border">
-                  <Link href={githubUrl} target="_blank">
-                    <Github className="mr-2 h-4 w-4" /> Source Code
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </div>
-          
-          <Dialog.Close asChild>
-            <Button variant="ghost" size="icon" className="absolute right-4 top-4 rounded-none hover:bg-muted">
-              <X className="h-4 w-4" />
-              <span className="sr-only">Close</span>
-            </Button>
-          </Dialog.Close>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
   );
 }
