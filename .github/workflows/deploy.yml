@@ -7,24 +7,63 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+concurrency:
+  group: portfolio-pages
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout portfolio
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: 'npm'
       - name: Install Dependencies
         run: npm ci
-      - name: Build
+      - name: Build portfolio
+        env:
+          NEXT_PUBLIC_XPORTREADY_DEMO: https://faruuuqqq.github.io/demos/xportready/
         run: npm run build
+      - name: Checkout pinned XportReady release candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Faruuuqqq/xportready
+          ref: 84fd8668962c5d6ebc12184fffecfbc985eb995c
+          path: .xportready-release
+          persist-credentials: false
+      - name: Build browser-only XportReady preview
+        working-directory: .xportready-release/frontend
+        env:
+          NEXT_PUBLIC_PORTFOLIO_ONLY: 'true'
+          NEXT_PUBLIC_PORTFOLIO_BASE_PATH: /demos/xportready
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Merge static preview and test combined site
+        run: |
+          test -f out/index.html
+          test ! -e out/demos/xportready
+          mkdir -p out/demos/xportready
+          cp -a .xportready-release/frontend/out/. out/demos/xportready/
+          touch out/.nojekyll
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory out >/tmp/portfolio-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/demos/xportready/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ -o /tmp/home.html
+          python3 -c 'from pathlib import Path; s=Path("/tmp/home.html").read_text(); assert "XportReady" in s and "https://faruuuqqq.github.io/demos/xportready/" in s'
+          cd .xportready-release/frontend
+          STATIC_BASE_URL=http://127.0.0.1:4173/demos/xportready/ node scripts/static-smoke.mjs
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -34,6 +73,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     name: Deploy
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -41,3 +83,15 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify deployed public routes
+        run: |
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 5 https://faruuuqqq.github.io/ -o /tmp/home.html
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 5 https://faruuuqqq.github.io/demos/xportready/ -o /tmp/landing.html
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 5 https://faruuuqqq.github.io/demos/xportready/demo/ -o /tmp/demo.html
+          python3 - <<'PY'
+          from pathlib import Path
+          assert "XportReady" in Path("/tmp/home.html").read_text()
+          assert "Persiapkan ekspor" in Path("/tmp/landing.html").read_text()
+          assert "Demo interaktif" in Path("/tmp/demo.html").read_text()
+          print("Public portfolio, landing and demo route verified.")
+          PY

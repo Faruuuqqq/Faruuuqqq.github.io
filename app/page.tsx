@@ -8,7 +8,7 @@ const linkedin = "https://www.linkedin.com/in/faruqmahdison";
 
 type Project = {
   name: string; category: string; description: string; tags: string[];
-  nodes: string[]; color: string; detail: string; live?: string; source?: string; caseStudy?: string;
+  nodes: string[]; color: string; detail: string; live?: string; source?: string; caseStudy?: string; demo?: string;
 };
 
 const projects: Project[] = [
@@ -17,7 +17,7 @@ const projects: Project[] = [
     description: "Evidence-first export intelligence platform for Indonesian coffee exporters targeting Japan. Combines regulatory retrieval, document extraction and review workflows.",
     tags: ["FastAPI", "Python", "PostgreSQL", "pgvector", "Redis", "Celery", "LangGraph", "Next.js"], nodes: ["Next.js", "FastAPI", "RAG / Jobs", "PostgreSQL"], color: "mint",
     detail: "Implemented scoped retrieval, asynchronous OCR jobs, organization RBAC, audit events and private object storage. A synthetic 30-second k6 run at 100 virtual users and two API workers recorded 759 requests/s, 210 ms p95 latency and zero HTTP failures; later repeats missed the latency target. Evaluated four retrieval methods on 59 developer-labeled questions across two sets. Local demo and infrastructure are verified; this is not a production regulatory service.",
-    source: "https://github.com/Faruuuqqq/xportready", caseStudy: "https://github.com/Faruuuqqq/xportready/blob/main/docs/case-study.md",
+    demo: process.env.NEXT_PUBLIC_XPORTREADY_DEMO, source: "https://github.com/Faruuuqqq/xportready", caseStudy: "https://github.com/Faruuuqqq/xportready/blob/main/docs/case-study.md",
   },
   {
     name: "SiPrioCCTV", category: "Decision support / Team project",
@@ -100,7 +100,7 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
       <p>{project.description}</p>
       <div className="pf-tags">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
       <details className="pf-project-details"><summary>Engineering notes <span aria-hidden="true">+</span></summary><p>{project.detail}</p></details>
-      <div className="pf-project-links">{project.live && <External href={project.live}>Live project</External>}{project.source && <External href={project.source}>Source code</External>}{project.caseStudy && <External href={project.caseStudy}>Case study</External>}</div>
+      <div className="pf-project-links">{project.demo && <External href={project.demo}>Interactive demo</External>}{project.live && <External href={project.live}>Live project</External>}{project.source && <External href={project.source}>Source code</External>}{project.caseStudy && <External href={project.caseStudy}>Case study</External>}</div>
     </div>
   </article>;
 }
